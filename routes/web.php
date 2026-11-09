@@ -6,10 +6,13 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PesanController;
 use App\Http\Controllers\PlaceController;
 use App\Http\Controllers\PlannerController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TipController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+
+Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 
 Route::get('negara', [CountryController::class, 'index'])->name('countries.index');
 Route::get('negara/{country:slug}', [CountryController::class, 'show'])->name('countries.show');

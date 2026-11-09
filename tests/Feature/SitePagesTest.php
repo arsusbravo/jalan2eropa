@@ -123,3 +123,23 @@ test('place page shows the nearest airport and train station', function () {
         ->assertDontSee('Far Airport')
         ->assertSee('Brussel-Zuid');
 });
+
+test('sitemap lists public pages and leaves out airports, stations and inactive countries', function () {
+    $country = Country::factory()->create(['slug' => 'belgia']);
+    $hidden = Country::factory()->create(['slug' => 'verborgen', 'active' => false]);
+    City::factory()->for($country)->create(['slug' => 'atomium', 'type' => 'tourist']);
+    City::factory()->for($country)->create(['slug' => 'brussels-airport', 'type' => 'airport']);
+    City::factory()->for($hidden)->create(['slug' => 'geheim', 'type' => 'tourist']);
+
+    $response = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
+
+    $response->assertSee(route('home'), false)
+        ->assertSee(route('planner'), false)
+        ->assertSee(route('countries.show', $country), false)
+        ->assertSee('/negara/belgia/atomium', false)
+        ->assertDontSee('brussels-airport', false)
+        ->assertDontSee('verborgen', false)
+        ->assertDontSee('geheim', false);
+
+    expect(simplexml_load_string($response->getContent()))->not->toBeFalse();
+});
