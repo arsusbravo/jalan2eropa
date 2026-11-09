@@ -6,15 +6,20 @@ use App\Models\City;
 use App\Models\Country;
 use App\Support\AffiliateOffers;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 
 class PlaceController extends Controller
 {
     /**
      * Show a single place (attraction, shopping spot, airport or station).
      */
-    public function show(Country $country, City $city): View
+    public function show(Country $country, City $city): View|RedirectResponse
     {
-        abort_unless($country->active && $city->has_detail_page, 404);
+        abort_unless($country->active, 404);
+
+        if (! $city->has_detail_page) {
+            return redirect()->to(route('countries.show', $country).'#transportasi', 301);
+        }
 
         $hasCoordinates = is_numeric($city->latitude) && is_numeric($city->longitude);
         $youtube = str_starts_with($city->youtube, 'https://www.youtube.com/embed/') ? $city->youtube : null;

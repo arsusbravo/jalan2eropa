@@ -76,7 +76,7 @@ it('serves the country page and place pages but no page for airports', function 
 
     $this->get(route('countries.show', $country))->assertOk()->assertSee($airport->name);
     $this->get(route('places.show', [$country, $tourist]))->assertOk();
-    $this->get(route('places.show', [$country, $airport]))->assertNotFound();
+    $this->get(route('places.show', [$country, $airport]))->assertStatus(301)->assertRedirect(route('countries.show', $country).'#transportasi');
 })->with('guides');
 
 it('writes Klook city and attraction links only when the program exists', function (string $seeder, string $slug) {

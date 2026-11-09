@@ -30,7 +30,7 @@ test('a place only resolves under its own country', function () {
     $place = City::factory()->for($belgium)->create(['name' => 'Atomium', 'slug' => 'atomium', 'attractions' => '<p>Monumen ikonik.</p>']);
 
     $this->get(route('places.show', [$belgium, $place]))->assertOk()->assertSee('Monumen ikonik.', false);
-    $this->get('/negara/perancis/atomium')->assertNotFound();
+    $this->get('/negara/perancis/atomium')->assertStatus(301)->assertRedirect(route('countries.show', $france));
 });
 
 test('place pages only embed youtube videos', function () {
@@ -101,8 +101,8 @@ test('airports and train stations have no detail page and are not linked', funct
     $airport = City::factory()->for($country)->create(['name' => 'Brussels Airport', 'slug' => 'brussels-airport', 'type' => 'airport']);
     $station = City::factory()->for($country)->create(['name' => 'Brussel-Zuid', 'slug' => 'brussel-zuid', 'type' => 'train station']);
 
-    $this->get(route('places.show', [$country, $airport]))->assertNotFound();
-    $this->get(route('places.show', [$country, $station]))->assertNotFound();
+    $this->get(route('places.show', [$country, $airport]))->assertStatus(301)->assertRedirect(route('countries.show', $country).'#transportasi');
+    $this->get(route('places.show', [$country, $station]))->assertStatus(301)->assertRedirect(route('countries.show', $country).'#transportasi');
     $this->get(route('countries.show', $country))
         ->assertOk()
         ->assertSee('Brussels Airport')

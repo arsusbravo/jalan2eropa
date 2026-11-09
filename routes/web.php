@@ -8,9 +8,14 @@ use App\Http\Controllers\PlaceController;
 use App\Http\Controllers\PlannerController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TipController;
+use App\Models\Country;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+
+require __DIR__.'/legacy.php';
 
 Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 
@@ -18,6 +23,13 @@ Route::get('negara', [CountryController::class, 'index'])->name('countries.index
 Route::get('negara/{country:slug}', [CountryController::class, 'show'])->name('countries.show');
 Route::get('negara/{country:slug}/{city:slug}', [PlaceController::class, 'show'])
     ->scopeBindings()
+    ->missing(function (Request $request): RedirectResponse {
+        $country = $request->route('country');
+
+        abort_unless($country instanceof Country, 404);
+
+        return redirect()->route('countries.show', $country, 301);
+    })
     ->name('places.show');
 
 Route::get('tips', [TipController::class, 'index'])->name('tips.index');
