@@ -1,0 +1,125 @@
+# Local development in Docker. Herd does not use any of this.
+#   docker compose -f compose.dev.yaml up --build
+#
+# The project root inside the containers is a Docker volume, with the source
+# folders bind-mounted into it. vendor, node_modules, public (including Vite's
+# "hot" file) and the caches therefore never touch the Herd checkout.
+# A new top-level source folder or config file has to be added to the list.
+name: jalan2eropa-dev
+
+x-app: &app
+    image: jalan2eropa-dev:latest
+    environment:
+        APP_ENV: local
+        APP_DEBUG: 'true'
+        APP_URL: http://localhost:${DEV_APP_PORT:-8088}
+        APP_KEY: base64:ZGV2ZWxvcG1lbnQtb25seS1rZXktMzItYnl0ZXMhISE=
+        DB_CONNECTION: mysql
+        DB_HOST: mysql
+        DB_PORT: '3306'
+        DB_DATABASE: jalan2eropa
+        DB_USERNAME: jalan2eropa
+        DB_PASSWORD: secret
+        SESSION_DRIVER: database
+        SESSION_DOMAIN: 'null'
+        CACHE_STORE: database
+        QUEUE_CONNECTION: sync
+        MAIL_MAILER: log
+        LARAVEL_SAIL: '1'
+        VITE_PORT: ${DEV_VITE_PORT:-5174}
+    volumes:
+        - code:/var/www/html
+        - ./app:/var/www/html/app
+        - ./bootstrap/app.php:/var/www/html/bootstrap/app.php
+        - ./bootstrap/providers.php:/var/www/html/bootstrap/providers.php
+        - ./config:/var/www/html/config
+        - ./database:/var/www/html/database
+        - ./resources:/var/www/html/resources
+        - ./routes:/var/www/html/routes
+        - ./storage/app:/var/www/html/storage/app
+        - ./tests:/var/www/html/tests
+        - ./artisan:/var/www/html/artisan
+        - ./composer.json:/var/www/html/composer.json
+        - ./composer.lock:/var/www/html/composer.lock
+        - ./package.json:/var/www/html/package.json
+        - ./package-lock.json:/var/www/html/package-lock.json
+        - ./.npmrc:/var/www/html/.npmrc
+        - ./vite.config.ts:/var/www/html/vite.config.ts
+        - ./tsconfig.json:/var/www/html/tsconfig.json
+        - ./components.json:/var/www/html/components.json
+        - ./phpunit.xml:/var/www/html/phpunit.xml
+        - ./public:/host-public:ro
+
+services:
+    app:
+        <<: *app
+        build:
+            context: .
+            target: dev
+        ports:
+            - '127.0.0.1:${DEV_APP_PORT:-8088}:8000'
+        depends_on:
+            mysql:
+                condition: service_healthy
+        command:
+            - sh
+            - -ec
+            - |
+                mkdir -p public bootstrap/cache storage/logs storage/framework/cache/data storage/framework/sessions storage/framework/views
+                tar -C /host-public --exclude=./hot --exclude=./storage --exclude=./build -cf - . | tar -C public -xf -
+                rm -f public/hot
+                composer install --no-interaction
+                php artisan storage:link --force
+                php artisan migrate --force
+                exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload
+        healthcheck:
+            test:
+                [
+                    'CMD',
+                    'curl',
+                    '-fsS',
+                    '-o',
+                    '/dev/null',
+                    'http://127.0.0.1:8000/up',
+                ]
+            interval: 5s
+            timeout: 5s
+            retries: 60
+
+    vite:
+        <<: *app
+        pull_policy: never
+        ports:
+            - '127.0.0.1:${DEV_VITE_PORT:-5174}:${DEV_VITE_PORT:-5174}'
+        depends_on:
+            app:
+                condition: service_healthy
+        command:
+            - sh
+            - -ec
+            - |
+                npm ci
+                exec npm run dev
+
+    mysql:
+        image: mysql:8.4
+        environment:
+            MYSQL_DATABASE: jalan2eropa
+            MYSQL_USER: jalan2eropa
+            MYSQL_PASSWORD: secret
+            MYSQL_ROOT_PASSWORD: secret
+        volumes:
+            - mysql:/var/lib/mysql
+        healthcheck:
+            test:
+                [
+                    'CMD-SHELL',
+                    'MYSQL_PWD=secret mysqladmin ping -h 127.0.0.1 -ujalan2eropa --silent',
+                ]
+            interval: 5s
+            timeout: 5s
+            retries: 30
+
+volumes:
+    code:
+    mysql:

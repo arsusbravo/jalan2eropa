@@ -12,8 +12,12 @@
 /vendor
 .DS_Store
 .env
-.env.backup
-.env.production
+.env.*
+!.env.example
+!.env.production.example
+*.sql
+*.sqlite
+/public/build
 .phpactor.json
 .phpunit.result.cache
 Homestead.json

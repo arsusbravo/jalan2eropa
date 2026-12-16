@@ -1,0 +1,50 @@
+# Production. SITE, DOMAIN and all app settings come from .env
+# (see .env.production.example). For local development use compose.dev.yaml.
+services:
+    app:
+        image: ${SITE:?Set SITE in .env}:latest
+        build:
+            context: .
+            args:
+                VITE_APP_NAME: ${APP_NAME:-Jalan2Eropa}
+        env_file: .env
+        restart: unless-stopped
+        environment:
+            AUTORUN_ENABLED: 'true'
+            PHP_OPCACHE_ENABLE: '1'
+        volumes:
+            - storage:/var/www/html/storage/app
+        networks:
+            - proxy
+            - db
+        healthcheck:
+            test:
+                [
+                    'CMD',
+                    'curl',
+                    '-fsS',
+                    '-o',
+                    '/dev/null',
+                    'http://127.0.0.1:8080/up',
+                ]
+            interval: 15s
+            timeout: 5s
+            retries: 5
+            start_period: 60s
+        labels:
+            - traefik.enable=true
+            - traefik.docker.network=proxy
+            - traefik.http.routers.${SITE}.rule=Host(`${DOMAIN:?Set DOMAIN in .env}`)
+            - traefik.http.routers.${SITE}.entrypoints=websecure
+            - traefik.http.routers.${SITE}.tls.certresolver=le
+            - traefik.http.routers.${SITE}.service=${SITE}
+            - traefik.http.services.${SITE}.loadbalancer.server.port=8080
+
+volumes:
+    storage:
+
+networks:
+    proxy:
+        external: true
+    db:
+        external: true

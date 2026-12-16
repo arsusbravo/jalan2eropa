@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Country;
 use App\Support\HotelLinker;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Console\Seeds\SeedCommand;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -54,6 +55,9 @@ class AppServiceProvider extends ServiceProvider
         DB::prohibitDestructiveCommands(
             app()->isProduction(),
         );
+
+        // The seeders hold old or initial data and would overwrite live content.
+        SeedCommand::prohibit(app()->isProduction());
 
         Password::defaults(fn (): ?Password => app()->isProduction()
             ? Password::min(12)
